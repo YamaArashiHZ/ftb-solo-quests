@@ -31,6 +31,7 @@ public abstract class ServerQuestFileMixin {
         ServerPlayer player = event.getPlayer();
         ServerQuestFile self = (ServerQuestFile) (Object) this;
         TeamData data = self.getOrCreateTeamData(player);
+        data.getCanEdit(player);
 
         new SyncQuestsMessage(self).sendTo(player);
         new SyncEditorPermissionMessage(PermissionsHelper.hasEditorPermission(player, false)).sendTo(player);
@@ -60,6 +61,7 @@ public abstract class ServerQuestFileMixin {
     @Overwrite
     public void playerChangedTeam(PlayerChangedTeamEvent event) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
+        data.getCanEdit(event.getPlayer());
         new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
     }
 

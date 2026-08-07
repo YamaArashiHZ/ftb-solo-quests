@@ -8,6 +8,7 @@
   },
   "server": [
     "BaseQuestFileMixin",
-    "ServerQuestFileMixin"
+    "ServerQuestFileMixin",
+    "FTBQuestsInventoryListenerMixin"
   ]
 }
