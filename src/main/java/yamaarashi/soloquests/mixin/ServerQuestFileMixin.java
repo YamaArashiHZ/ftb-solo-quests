@@ -1,0 +1,78 @@
+package yamaarashi.soloquests.mixin;
+
+import dev.ftb.mods.ftbquests.events.QuestProgressEventData;
+import dev.ftb.mods.ftbquests.integration.PermissionsHelper;
+import dev.ftb.mods.ftbquests.net.SyncEditorPermissionMessage;
+import dev.ftb.mods.ftbquests.net.SyncQuestsMessage;
+import dev.ftb.mods.ftbquests.net.SyncTeamDataMessage;
+import dev.ftb.mods.ftbquests.quest.ProgressionMode;
+import dev.ftb.mods.ftbquests.quest.Quest;
+import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
+import dev.ftb.mods.ftbquests.quest.TeamData;
+import dev.ftb.mods.ftbquests.quest.task.Task;
+import dev.ftb.mods.ftbquests.util.FTBQuestsInventoryListener;
+import dev.ftb.mods.ftbteams.api.event.PlayerChangedTeamEvent;
+import dev.ftb.mods.ftbteams.api.event.PlayerLoggedInAfterTeamEvent;
+import dev.ftb.mods.ftbteams.api.event.TeamCreatedEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Overwrite;
+
+import java.util.Collections;
+import java.util.Date;
+
+@Mixin(ServerQuestFile.class)
+public abstract class ServerQuestFileMixin {
+
+    // Mixin 2：登录时按玩家取数据（原逻辑第一行改掉，其余照抄）
+    @Overwrite
+    public void playerLoggedIn(PlayerLoggedInAfterTeamEvent event) {
+        ServerPlayer player = event.getPlayer();
+        ServerQuestFile self = (ServerQuestFile) (Object) this;
+        TeamData data = self.getOrCreateTeamData(player);
+
+        new SyncQuestsMessage(self).sendTo(player);
+        new SyncEditorPermissionMessage(PermissionsHelper.hasEditorPermission(player, false)).sendTo(player);
+        player.inventoryMenu.addSlotListener(new FTBQuestsInventoryListener(player));
+
+        if (!data.isLocked()) {
+            self.withPlayerContext(player, () -> self.forAllQuests(quest -> {
+                if (!data.isCompleted(quest) && quest.getProgressionMode() == ProgressionMode.FLEXIBLE && data.areDependenciesComplete(quest)) {
+                    for (Task task : quest.getTasks()) {
+                        if (!data.isCompleted(task) && data.getProgress(task) >= task.getMaxProgress()) {
+                            data.markTaskCompleted(task);
+                        }
+                    }
+                }
+                if (!data.isCompleted(quest) && quest.isCompletedRaw(data)) {
+                    quest.onCompleted(new QuestProgressEventData<>(new Date(), data, quest, data.getOnlineMembers(), Collections.singletonList(player)));
+                }
+                data.checkAutoCompletion(quest);
+                if (data.canStartTasks(quest)) {
+                    quest.getTasks().stream().filter(Task::checkOnLogin).forEach(task -> task.submitTask(data, player));
+                }
+            }));
+        }
+    }
+
+    // Mixin 3：换队不再合并任何数据，只重新同步本人
+    @Overwrite
+    public void playerChangedTeam(PlayerChangedTeamEvent event) {
+        TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
+        new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
+    }
+
+    // Mixin 4：建队不再复制创建者进度到 party 档
+    @Overwrite
+    public void teamCreated(TeamCreatedEvent event) {
+        TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getTeam().getId());
+        data.setName(event.getTeam().getShortName());
+    }
+
+    // Mixin 5：队伍判定改为按玩家 UUID
+    @Overwrite
+    public boolean isPlayerOnTeam(Player player, TeamData teamData) {
+        return player.getUUID().equals(teamData.getTeamId());
+    }
+}
