@@ -1,10 +1,21 @@
 package yamaarashi.soloquests;
 
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import yamaarashi.soloquests.migration.MigrationManager;
 
 @Mod("ftb_solo_quests")
 public class SoloQuests {
     public SoloQuests() {
-        System.out.println("[ftb-solo-quests] mod 已加载！");
+        System.out.println("[ftb-solo-quests] mod loaded!");
+        MinecraftForge.EVENT_BUS.register(SoloQuests.class);
+    }
+
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        System.out.println("[ftb-solo-quests] Server starting, checking migration...");
+        MigrationManager.runMigration(event.getServer());
     }
 }
