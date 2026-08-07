@@ -2,11 +2,20 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-group = 'dev.soloquests'
+group = 'yamaarashi.soloquests'
 version = '1.0.0'
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+repositories {
+    maven {
+        url "https://cursemaven.com"
+        content {
+            includeGroup "curse.maven"
+        }
+    }
 }
 
 minecraft {
@@ -16,6 +25,9 @@ minecraft {
         server {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            args '--mixin.config', 'ftb_solo_quests.mixins.json'
             mods {
                 ftb_solo_quests {
                     source sourceSets.main
@@ -25,6 +37,9 @@ minecraft {
         client {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+            args '--mixin.config', 'ftb_solo_quests.mixins.json'
             mods {
                 ftb_solo_quests {
                     source sourceSets.main
@@ -36,4 +51,9 @@ minecraft {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+
+    implementation fg.deobf('curse.maven:ftb-quests-289412:8078538')
+    implementation fg.deobf('curse.maven:ftb-teams-404468:7499810')
+    implementation fg.deobf('curse.maven:ftb-library-404465:8226927')
+    implementation fg.deobf('curse.maven:architectury-api-419699:5137938')
 }

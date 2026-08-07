@@ -1,4 +1,4 @@
-package dev.soloquests;
+package yamaarashi.soloquests;
 
 import net.minecraftforge.fml.common.Mod;
 
