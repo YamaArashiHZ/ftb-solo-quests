@@ -1,0 +1,25 @@
+# ===== Gradle / Java 构建产物 =====
+.gradle/
+build/
+out/
+*.class
+
+# ===== IDE 配置 =====
+.idea/
+*.iml
+.vscode/
+
+# ===== Forge 运行产物 =====
+run/
+logs/
+crash-reports/
+eula.txt
+
+# ===== 系统文件 =====
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# ===== 文档与临时文件 =====
+.docs/
+.temp/
