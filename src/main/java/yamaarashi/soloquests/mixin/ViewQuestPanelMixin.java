@@ -33,6 +33,8 @@ public abstract class ViewQuestPanelMixin {
 
         // 原生 ViewQuestLinksButton 是 private 内部类，用类名匹配；
         // 有链接任务时它渲染并占位（w - iconSize*3 - 4），此时让位到其左侧，保持标题栏按钮链连续
+        // 原生 ViewQuestLinksButton 是 private 内部类，无法直接引用，只能按类名匹配；
+        // FTB Quests 升级若改名，匹配不到则按钮退回默认位置（pin 左侧），不影响功能
         for (Widget w : self.getWidgets()) {
             if (w.getClass().getSimpleName().equals("ViewQuestLinksButton")) {
                 if (w.shouldDraw()) {

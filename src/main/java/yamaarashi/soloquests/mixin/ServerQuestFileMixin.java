@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Collections;
 import java.util.Date;
@@ -65,12 +66,13 @@ public abstract class ServerQuestFileMixin {
     }
 
     // Mixin 3：换队不再合并任何数据，只重新同步本人
-    @Overwrite(remap = false)
-    public void playerChangedTeam(PlayerChangedTeamEvent event) {
+    @Inject(method = "playerChangedTeam", at = @At("HEAD"), cancellable = true, remap = false)
+    private void soloquests$playerChangedTeam(PlayerChangedTeamEvent event, CallbackInfo ci) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
         data.getCanEdit(event.getPlayer());
         TeamSyncHandler.pushTeamStatus(event.getPlayer());
         new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
+        ci.cancel();
     }
 
     // Mixin 4：建队不再创建 party 档（避免空档被迁移逻辑误判）、不再复制创建者进度；个人队保留原版行为
@@ -82,8 +84,8 @@ public abstract class ServerQuestFileMixin {
     }
 
     // Mixin 5：队伍判定改为按玩家 UUID
-    @Overwrite(remap = false)
-    public boolean isPlayerOnTeam(Player player, TeamData teamData) {
-        return player.getUUID().equals(teamData.getTeamId());
+    @Inject(method = "isPlayerOnTeam", at = @At("HEAD"), cancellable = true, remap = false)
+    private void soloquests$isPlayerOnTeamByUuid(Player player, TeamData teamData, CallbackInfoReturnable<Boolean> cir) {
+        cir.setReturnValue(player.getUUID().equals(teamData.getTeamId()));
     }
 }

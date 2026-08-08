@@ -32,7 +32,7 @@ public class TeamProgressStatusMessage extends BaseS2CMessage {
 
     @Override
     public MessageType getType() {
-        return SoloQuestsNetHandler.TEAM_PROGRESS_STATUS;
+        return SoloQuestsNetHandler.getTeamProgressStatus();
     }
 
     @Override

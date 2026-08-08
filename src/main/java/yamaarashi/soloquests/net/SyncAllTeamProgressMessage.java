@@ -16,7 +16,7 @@ public class SyncAllTeamProgressMessage extends BaseC2SMessage {
 
     @Override
     public MessageType getType() {
-        return SoloQuestsNetHandler.SYNC_ALL_TEAM_PROGRESS;
+        return SoloQuestsNetHandler.getSyncAllTeamProgress();
     }
 
     @Override

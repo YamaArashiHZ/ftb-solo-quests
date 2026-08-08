@@ -22,7 +22,7 @@ public class TeamQuestStatusMessage extends BaseS2CMessage {
 
     @Override
     public MessageType getType() {
-        return SoloQuestsNetHandler.TEAM_QUEST_STATUS;
+        return SoloQuestsNetHandler.getTeamQuestStatus();
     }
 
     @Override
