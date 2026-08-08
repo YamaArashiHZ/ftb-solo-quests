@@ -51,18 +51,63 @@ public class TeamSyncHandler {
                 TeamData data = file.getOrCreateTeamData(player);
                 Quest quest = file.getQuest(questId);
                 if (quest != null) {
-                    // 完整完成链：逐个任务进度拉满 → 触发 markTaskCompleted（任务详情也会显示完成）
-                    file.withPlayerContext(player, () -> {
-                        for (Task task : quest.getTasks()) {
-                            if (!data.isCompleted(task)) {
-                                data.setProgress(task, task.getMaxProgress());
-                            }
-                        }
-                    });
+                    syncQuest(file, player, data, quest);
                 } else {
                     data.setCompleted(questId, new Date());
                 }
                 new SyncTeamDataMessage(data, true).sendTo(player);
+            }
+        });
+    }
+
+    // C2S 处理：同步所有任务 → 迭代扫描直至一轮无进展，天然按依赖拓扑推进（ABC 链一次全同步）
+    public static void handleSyncAllRequest(ServerPlayer player) {
+        ServerQuestFile file = ServerQuestFile.INSTANCE;
+        if (file == null) return;
+
+        FTBTeamsAPI.api().getManager().getTeamForPlayerID(player.getUUID()).ifPresent(team -> {
+            TeamData data = file.getOrCreateTeamData(player);
+
+            Set<Long> teamCompleted = new HashSet<>();
+            file.forAllQuests(quest -> {
+                boolean any = team.getMembers().stream()
+                        .map(file::getOrCreateTeamData)
+                        .anyMatch(memberData -> memberData.getCompletedTime(quest.id).isPresent());
+                if (any) {
+                    teamCompleted.add(quest.id);
+                }
+            });
+
+            Set<Long> synced = new HashSet<>();
+            boolean progressed;
+            do {
+                boolean[] roundProgressed = {false};
+                file.forAllQuests(quest -> {
+                    if (synced.contains(quest.id) || !teamCompleted.contains(quest.id)) return;
+                    if (!data.areDependenciesComplete(quest)) return;
+                    syncQuest(file, player, data, quest);
+                    synced.add(quest.id);
+                    roundProgressed[0] = true;
+                });
+                progressed = roundProgressed[0];
+            } while (progressed);
+
+            new SyncTeamDataMessage(data, true).sendTo(player);
+        });
+    }
+
+    // 同步单个任务：依赖未满足则跳过（否则进度拉满但任务无法完成会永久卡死）
+    private static void syncQuest(ServerQuestFile file, ServerPlayer player, TeamData data, Quest quest) {
+        if (!data.areDependenciesComplete(quest)) return;
+        file.withPlayerContext(player, () -> {
+            for (Task task : quest.getTasks()) {
+                if (!data.isCompleted(task)) {
+                    if (data.getProgress(task) >= task.getMaxProgress()) {
+                        // 进度已满但任务未完成（历史损坏）：先清零再拉满以触发完整完成链
+                        data.setProgress(task, 0L);
+                    }
+                    data.setProgress(task, task.getMaxProgress());
+                }
             }
         });
     }

@@ -2,12 +2,11 @@ package yamaarashi.soloquests.client.gui;
 
 import dev.ftb.mods.ftblibrary.ui.Panel;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
-import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.client.gui.quests.TabButton;
 import dev.ftb.mods.ftbquests.quest.theme.property.ThemeProperties;
 import net.minecraft.network.chat.Component;
 import yamaarashi.soloquests.client.TeamSyncClientCache;
-import yamaarashi.soloquests.net.SyncTeamProgressMessage;
+import yamaarashi.soloquests.net.SyncAllTeamProgressMessage;
 
 public class TeamSyncAllButton extends TabButton {
     public TeamSyncAllButton(Panel panel) {
@@ -23,10 +22,6 @@ public class TeamSyncAllButton extends TabButton {
     @Override
     public void onClicked(MouseButton button) {
         playClickSound();
-        ClientQuestFile.INSTANCE.forAllChapters(chapter -> chapter.getQuests().forEach(quest -> {
-            if (!ClientQuestFile.INSTANCE.selfTeamData.isCompleted(quest)) {
-                new SyncTeamProgressMessage(quest.id).sendToServer();
-            }
-        }));
+        new SyncAllTeamProgressMessage().sendToServer();
     }
 }
