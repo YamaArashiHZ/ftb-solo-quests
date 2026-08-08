@@ -1,4 +1,5 @@
 {
-  "ftb_solo_quests.gui.team_sync.tooltip.sync_available": "Sync this quest",
-  "ftb_solo_quests.gui.team_sync.tooltip.no_sync_available": "No teammate has completed this quest"
+  "ftb_solo_quests.gui.team_sync.tooltip.sync_available": "Sync this quest progress",
+  "ftb_solo_quests.gui.team_sync.tooltip.no_sync_available": "No teammate has completed this quest",
+  "ftb_solo_quests.gui.team_sync_all.tooltip": "Sync all quests with team"
 }

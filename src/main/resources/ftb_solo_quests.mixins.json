@@ -12,6 +12,7 @@
     "FTBQuestsInventoryListenerMixin"
   ],
   "client": [
-    "ViewQuestPanelMixin"
+    "ViewQuestPanelMixin",
+    "OtherButtonsPanelTopMixin"
   ]
 }
