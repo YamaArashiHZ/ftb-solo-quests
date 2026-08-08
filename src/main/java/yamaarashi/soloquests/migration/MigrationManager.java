@@ -119,38 +119,26 @@ public class MigrationManager {
             memberNbt.putBoolean("rewards_blocked", partyNbt.getBoolean("rewards_blocked"));
 
             // 进度/时间：两档合并，进度取最大、时间戳取最早
-            mergeLongMap(memberNbt, partyNbt, "task_progress", true);
-            mergeLongMap(memberNbt, partyNbt, "started", false);
-            mergeLongMap(memberNbt, partyNbt, "completed", false);
-            mergeLongMap(memberNbt, partyNbt, "repeatable", false);
+            memberNbt.put("task_progress", MergeRules.mergeLongMap(memberNbt, partyNbt, "task_progress", true));
+            memberNbt.put("started", MergeRules.mergeLongMap(memberNbt, partyNbt, "started", false));
+            memberNbt.put("completed", MergeRules.mergeLongMap(memberNbt, partyNbt, "completed", false));
+            memberNbt.put("repeatable", MergeRules.mergeLongMap(memberNbt, partyNbt, "repeatable", false));
             memberNbt.put("completion_count", partyNbt.getCompound("completion_count").copy());
 
-            // claimed_rewards：只保留本成员条目（两档都过滤）
-            SNBTCompoundTag memberClaims = new SNBTCompoundTag();
-            partyNbt.getCompound("claimed_rewards").getAllKeys().forEach(key -> {
-                if (key.startsWith(memberKey)) {
-                    memberClaims.putLong(key, partyNbt.getCompound("claimed_rewards").getLong(key));
-                }
-            });
-            if (memberNbt.contains("claimed_rewards")) {
-                memberNbt.getCompound("claimed_rewards").getAllKeys().forEach(key -> {
-                    if (key.startsWith(memberKey)) {
-                        memberClaims.putLong(key, memberNbt.getCompound("claimed_rewards").getLong(key));
-                    }
-                });
+            // claimed_rewards：只保留本成员条目（两档都过滤后合并）
+            SNBTCompoundTag memberClaims = MergeRules.filterClaims(memberNbt, memberKey);
+            SNBTCompoundTag partyClaims = MergeRules.filterClaims(partyNbt, memberKey);
+            for (String key : partyClaims.getAllKeys()) {
+                memberClaims.putLong(key, partyClaims.getLong(key));
             }
             memberNbt.put("claimed_rewards", memberClaims);
 
-            // player_data：只保留本成员条目
-            SNBTCompoundTag memberPpd = new SNBTCompoundTag();
-            if (memberNbt.contains("player_data")) {
-                memberNbt.getCompound("player_data").getAllKeys().forEach(key -> {
-                    if (key.equals(memberKey)) memberPpd.put(key, memberNbt.getCompound("player_data").get(key));
-                });
+            // player_data：只保留本成员条目（两档都过滤后合并）
+            SNBTCompoundTag memberPpd = MergeRules.filterPlayerData(memberNbt, memberKey);
+            SNBTCompoundTag partyPpd = MergeRules.filterPlayerData(partyNbt, memberKey);
+            for (String key : partyPpd.getAllKeys()) {
+                memberPpd.put(key, partyPpd.get(key));
             }
-            partyNbt.getCompound("player_data").getAllKeys().forEach(key -> {
-                if (key.equals(memberKey)) memberPpd.put(key, partyNbt.getCompound("player_data").get(key));
-            });
             memberNbt.put("player_data", memberPpd);
 
             if (!SNBT.write(memberPath, memberNbt)) {
@@ -165,17 +153,5 @@ public class MigrationManager {
         } catch (IOException e) {
             LOGGER.error("迁移：标记 party 档失败 {}", partyPath.getFileName(), e);
         }
-    }
-
-    private static void mergeLongMap(SNBTCompoundTag memberNbt, SNBTCompoundTag partyNbt, String key, boolean takeMax) {
-        SNBTCompoundTag result = memberNbt.contains(key) ? memberNbt.getCompound(key) : new SNBTCompoundTag();
-        SNBTCompoundTag partyMap = partyNbt.getCompound(key);
-        for (String k : partyMap.getAllKeys()) {
-            long partyVal = partyMap.getLong(k);
-            if (!result.contains(k) || (takeMax ? partyVal > result.getLong(k) : partyVal < result.getLong(k))) {
-                result.putLong(k, partyVal);
-            }
-        }
-        memberNbt.put(key, result);
     }
 }
