@@ -4,13 +4,18 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
 import yamaarashi.soloquests.migration.MigrationManager;
+import yamaarashi.soloquests.sync.TeamSyncHandler;
+import yamaarashi.soloquests.net.SoloQuestsNetHandler;
 
 @Mod("ftb_solo_quests")
 public class SoloQuests {
     public SoloQuests() {
         System.out.println("[ftb-solo-quests] mod loaded!");
+        SoloQuestsNetHandler.NET.hashCode();
         MinecraftForge.EVENT_BUS.register(SoloQuests.class);
+        TeamSyncHandler.registerEvents();
     }
 
     @SubscribeEvent

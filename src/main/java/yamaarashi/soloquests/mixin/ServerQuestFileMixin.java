@@ -1,5 +1,7 @@
 package yamaarashi.soloquests.mixin;
 
+import yamaarashi.soloquests.sync.TeamSyncHandler;
+
 import dev.ftb.mods.ftbquests.events.QuestProgressEventData;
 import dev.ftb.mods.ftbquests.integration.PermissionsHelper;
 import dev.ftb.mods.ftbquests.net.SyncEditorPermissionMessage;
@@ -32,6 +34,7 @@ public abstract class ServerQuestFileMixin {
         ServerQuestFile self = (ServerQuestFile) (Object) this;
         TeamData data = self.getOrCreateTeamData(player);
         data.getCanEdit(player);
+        TeamSyncHandler.pushTeamStatus(player);
 
         new SyncQuestsMessage(self).sendTo(player);
         new SyncEditorPermissionMessage(PermissionsHelper.hasEditorPermission(player, false)).sendTo(player);
@@ -62,6 +65,7 @@ public abstract class ServerQuestFileMixin {
     public void playerChangedTeam(PlayerChangedTeamEvent event) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
         data.getCanEdit(event.getPlayer());
+        TeamSyncHandler.pushTeamStatus(event.getPlayer());
         new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
     }
 
