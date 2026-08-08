@@ -1,51 +1,85 @@
 package yamaarashi.soloquests.migration;
 
+import com.mojang.util.UUIDTypeAdapter;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import dev.ftb.mods.ftblibrary.snbt.SNBTCompoundTag;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.data.PartyTeam;
-import dev.ftb.mods.ftbteams.data.PlayerTeam;
+import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
+import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import com.mojang.util.UUIDTypeAdapter;
-
 public class MigrationManager {
 
-    // 迁移入口：服务器启动完成后调用
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    // 迁移入口：服务器启动完成后调用（ServerStartingEvent）
     public static void runMigration(MinecraftServer server) {
-        Path questDataDir = server.getWorldPath(dev.ftb.mods.ftbquests.quest.ServerQuestFile.FTBQUESTS_DATA);
+        Path questDataDir = server.getWorldPath(ServerQuestFile.FTBQUESTS_DATA);
 
         if (!Files.exists(questDataDir)) {
             return;
         }
 
-        // 1. 备份整个 ftbquests 目录
-        Path backupDir = backupDirectory(questDataDir);
-
-        // 2. 扫描所有 UUID 存档
+        // 1. 扫描候选 party 档（逐文件隔离异常，一个损坏档不中断其余）
+        List<Path> partyFiles = new ArrayList<>();
         try (Stream<Path> stream = Files.list(questDataDir)) {
             stream.filter(p -> p.getFileName().toString().contains("-") && p.getFileName().toString().endsWith(".snbt"))
                     .forEach(path -> {
-                        SNBTCompoundTag nbt = SNBT.read(path);
-                        if (nbt == null) return;
-
-                        UUID uuid = UUIDTypeAdapter.fromString(nbt.getString("uuid"));
-                        FTBTeamsAPI.api().getManager().getTeamByID(uuid).ifPresentOrElse(team -> {
-                            if (team instanceof PartyTeam party) {
-                                migratePartyData(questDataDir, path, party, nbt);
+                        try {
+                            SNBTCompoundTag nbt = SNBT.read(path);
+                            if (nbt == null) {
+                                LOGGER.warn("迁移：跳过无法解析的档 {}", path.getFileName());
+                                return;
                             }
-                            // PlayerTeam 跳过（本就是个人档）
-                        }, () -> System.out.println("[ftb-solo-quests] 迁移：跳过孤儿档 " + path.getFileName()));
+                            UUID uuid = UUIDTypeAdapter.fromString(nbt.getString("uuid"));
+                            FTBTeamsAPI.api().getManager().getTeamByID(uuid).ifPresentOrElse(team -> {
+                                if (team instanceof PartyTeam) {
+                                    partyFiles.add(path);
+                                }
+                                // PlayerTeam 跳过（本就是个人档）
+                            }, () -> LOGGER.info("迁移：跳过孤儿档 {}", path.getFileName()));
+                        } catch (Exception e) {
+                            LOGGER.error("迁移：扫描档 {} 失败，已跳过（不影响其他档）", path.getFileName(), e);
+                        }
                     });
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("迁移：扫描任务档目录失败，本次迁移中止", e);
+            return;
+        }
+
+        // 2. 无 party 档 → 不备份、不迁移
+        if (partyFiles.isEmpty()) {
+            LOGGER.info("迁移：未发现需要迁移的 party 档，跳过备份与迁移");
+            return;
+        }
+
+        // 3. 备份整个 ftbquests 目录（仅此时）
+        Path backupDir = backupDirectory(questDataDir);
+
+        // 4. 逐档迁移（再次隔离异常）
+        for (Path path : partyFiles) {
+            try {
+                SNBTCompoundTag nbt = SNBT.read(path);
+                if (nbt != null) {
+                    UUID uuid = UUIDTypeAdapter.fromString(nbt.getString("uuid"));
+                    FTBTeamsAPI.api().getManager().getTeamByID(uuid)
+                            .filter(PartyTeam.class::isInstance)
+                            .map(PartyTeam.class::cast)
+                            .ifPresent(party -> migratePartyData(questDataDir, path, party, nbt));
+                }
+            } catch (Exception e) {
+                LOGGER.error("迁移：档 {} 迁移失败，已跳过", path.getFileName(), e);
+            }
         }
     }
 
@@ -61,13 +95,13 @@ public class MigrationManager {
                         Files.copy(src, dst);
                     }
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    LOGGER.error("迁移：备份文件失败 {}", src, e);
                 }
             });
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("迁移：备份目录失败", e);
         }
-        System.out.println("[ftb-solo-quests] 迁移：已备份到 " + backupDir);
+        LOGGER.info("迁移：已备份到 {}", backupDir);
         return backupDir;
     }
 
@@ -119,15 +153,17 @@ public class MigrationManager {
             });
             memberNbt.put("player_data", memberPpd);
 
-            SNBT.write(memberPath, memberNbt);
-            System.out.println("[ftb-solo-quests] 迁移：已合并 party 进度到 " + memberId);
+            if (!SNBT.write(memberPath, memberNbt)) {
+                LOGGER.error("迁移：写入成员档失败 {}", memberPath.getFileName());
+            }
+            LOGGER.info("迁移：已合并 party 进度到 {}", memberId);
         }
 
         try {
             Files.move(partyPath, partyPath.resolveSibling(partyPath.getFileName() + ".migrated"));
-            System.out.println("[ftb-solo-quests] 迁移：party 档已标记 " + partyPath.getFileName());
+            LOGGER.info("迁移：party 档已标记 {}", partyPath.getFileName());
         } catch (IOException e) {
-            e.printStackTrace();
+            LOGGER.error("迁移：标记 party 档失败 {}", partyPath.getFileName(), e);
         }
     }
 

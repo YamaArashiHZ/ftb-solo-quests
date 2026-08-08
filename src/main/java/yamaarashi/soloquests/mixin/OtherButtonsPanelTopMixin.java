@@ -7,9 +7,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import yamaarashi.soloquests.client.gui.TeamSyncAllButton;
 
-@Mixin(OtherButtonsPanelTop.class)
+@Mixin(value = OtherButtonsPanelTop.class, remap = false)
 public abstract class OtherButtonsPanelTopMixin {
-    @Inject(method = "addWidgets", at = @At("RETURN"))
+    @Inject(method = "addWidgets", at = @At("RETURN"), remap = false)
     private void soloquests$addTeamSyncAllButton(CallbackInfo ci) {
         OtherButtonsPanelTop self = (OtherButtonsPanelTop) (Object) this;
         self.add(new TeamSyncAllButton(self));

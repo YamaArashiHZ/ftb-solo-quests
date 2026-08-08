@@ -17,17 +17,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(FTBQuestsInventoryListener.class)
+@Mixin(value = FTBQuestsInventoryListener.class, remap = false)
 public abstract class FTBQuestsInventoryListenerMixin {
 
-    @Shadow
+    @Shadow(remap = false)
     private static Map<Item, List<ItemStack>> inventorySummaryCache;
-    @Shadow
+    @Shadow(remap = false)
     private static List<ItemStack> nonEmptyStacks;
-    @Shadow
+    @Shadow(remap = false)
     private static void buildInventorySummary(ServerPlayer player) { }
 
-    @Overwrite
+    @Overwrite(remap = false)
     public static void detect(ServerPlayer player, ItemStack craftedItem, long sourceTask) {
         ServerQuestFile file = ServerQuestFile.INSTANCE;
 

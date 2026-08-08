@@ -1,9 +1,11 @@
 package yamaarashi.soloquests;
 
+import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.slf4j.Logger;
 
 import yamaarashi.soloquests.migration.MigrationManager;
 import yamaarashi.soloquests.sync.TeamSyncHandler;
@@ -11,8 +13,10 @@ import yamaarashi.soloquests.net.SoloQuestsNetHandler;
 
 @Mod("ftb_solo_quests")
 public class SoloQuests {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     public SoloQuests() {
-        System.out.println("[ftb-solo-quests] mod loaded!");
+        LOGGER.info("[ftb-solo-quests] mod loaded!");
         SoloQuestsNetHandler.NET.hashCode();
         MinecraftForge.EVENT_BUS.register(SoloQuests.class);
         TeamSyncHandler.registerEvents();
@@ -20,7 +24,7 @@ public class SoloQuests {
 
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent event) {
-        System.out.println("[ftb-solo-quests] Server starting, checking migration...");
+        LOGGER.info("[ftb-solo-quests] Server starting, checking migration...");
         MigrationManager.runMigration(event.getServer());
     }
 }

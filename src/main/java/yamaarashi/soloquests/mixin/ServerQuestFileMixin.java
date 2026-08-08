@@ -24,11 +24,11 @@ import org.spongepowered.asm.mixin.Overwrite;
 import java.util.Collections;
 import java.util.Date;
 
-@Mixin(ServerQuestFile.class)
+@Mixin(value = ServerQuestFile.class, remap = false)
 public abstract class ServerQuestFileMixin {
 
     // Mixin 2：登录时按玩家取数据（原逻辑第一行改掉，其余照抄）
-    @Overwrite
+    @Overwrite(remap = false)
     public void playerLoggedIn(PlayerLoggedInAfterTeamEvent event) {
         ServerPlayer player = event.getPlayer();
         ServerQuestFile self = (ServerQuestFile) (Object) this;
@@ -61,7 +61,7 @@ public abstract class ServerQuestFileMixin {
     }
 
     // Mixin 3：换队不再合并任何数据，只重新同步本人
-    @Overwrite
+    @Overwrite(remap = false)
     public void playerChangedTeam(PlayerChangedTeamEvent event) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
         data.getCanEdit(event.getPlayer());
@@ -70,14 +70,14 @@ public abstract class ServerQuestFileMixin {
     }
 
     // Mixin 4：建队不再复制创建者进度到 party 档
-    @Overwrite
+    @Overwrite(remap = false)
     public void teamCreated(TeamCreatedEvent event) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getTeam().getId());
         data.setName(event.getTeam().getShortName());
     }
 
     // Mixin 5：队伍判定改为按玩家 UUID
-    @Overwrite
+    @Overwrite(remap = false)
     public boolean isPlayerOnTeam(Player player, TeamData teamData) {
         return player.getUUID().equals(teamData.getTeamId());
     }

@@ -11,15 +11,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import yamaarashi.soloquests.client.gui.TeamSyncButton;
 
-@Mixin(ViewQuestPanel.class)
+@Mixin(value = ViewQuestPanel.class, remap = false)
 public abstract class ViewQuestPanelMixin {
-    @Shadow
+    @Shadow(remap = false)
     private Quest quest;
 
-    @Shadow
+    @Shadow(remap = false)
     private TextField titleField;
 
-    @Inject(method = "addWidgets", at = @At("RETURN"))
+    @Inject(method = "addWidgets", at = @At("RETURN"), remap = false)
     private void soloquests$addTeamSyncButton(CallbackInfo ci) {
         ViewQuestPanel self = (ViewQuestPanel) (Object) this;
         if (quest == null) return;
