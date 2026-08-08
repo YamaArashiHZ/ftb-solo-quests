@@ -22,10 +22,11 @@ public class TeamSyncButton extends SimpleTextButton {
         this.quest = q;
     }
 
-    // 不在队伍 或 本人已完成 → 不显示
+    // 不在队伍 或 本人已完成 或 服务端禁用 → 不显示
     @Override
     public boolean shouldDraw() {
-        return TeamSyncClientCache.isInParty()
+        return TeamSyncClientCache.isSyncEnabled()
+                && TeamSyncClientCache.isInParty()
                 && !ClientQuestFile.INSTANCE.selfTeamData.isCompleted(quest);
     }
 

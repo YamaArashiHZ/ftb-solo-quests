@@ -10,7 +10,9 @@ import dev.ftb.mods.ftbquests.quest.TeamData;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.data.PartyTeam;
 import net.minecraft.server.level.ServerPlayer;
+import yamaarashi.soloquests.config.SoloQuestsConfig;
 import yamaarashi.soloquests.net.TeamProgressStatusMessage;
+import yamaarashi.soloquests.net.TeamQuestStatusMessage;
 
 import java.util.Date;
 import java.util.HashSet;
@@ -19,17 +21,18 @@ import java.util.UUID;
 
 public class TeamSyncHandler {
 
-    // 事件注册：任务完成时给全队推送状态（图标实时更新）
+    // 事件注册：任务完成时向全队推送单任务增量状态（登录/换队仍走全量 pushTeamStatus 兜底）
     public static void registerEvents() {
         ObjectCompletedEvent.QUEST.register(event -> {
             ServerQuestFile file = ServerQuestFile.INSTANCE;
             if (file == null) return EventResult.pass();
+            long questId = event.getObject().id;
             UUID completerId = event.getData().getTeamId();
             FTBTeamsAPI.api().getManager().getTeamForPlayerID(completerId).ifPresent(team -> {
                 for (UUID memberId : team.getMembers()) {
                     ServerPlayer member = file.server.getPlayerList().getPlayer(memberId);
                     if (member != null) {
-                        pushTeamStatus(member);
+                        new TeamQuestStatusMessage(questId, true).sendTo(member);
                     }
                 }
             });
@@ -39,6 +42,8 @@ public class TeamSyncHandler {
 
     // C2S 处理：点击同步按钮 → 队伍有人完成则本人走完整完成链
     public static void handleSyncRequest(ServerPlayer player, long questId) {
+        if (!SoloQuestsConfig.TEAM_SYNC_ENABLED.get()) return;
+
         ServerQuestFile file = ServerQuestFile.INSTANCE;
         if (file == null) return;
 
@@ -62,6 +67,8 @@ public class TeamSyncHandler {
 
     // C2S 处理：同步所有任务 → 迭代扫描直至一轮无进展，天然按依赖拓扑推进（ABC 链一次全同步）
     public static void handleSyncAllRequest(ServerPlayer player) {
+        if (!SoloQuestsConfig.TEAM_SYNC_ENABLED.get()) return;
+
         ServerQuestFile file = ServerQuestFile.INSTANCE;
         if (file == null) return;
 
@@ -127,7 +134,7 @@ public class TeamSyncHandler {
                     teamCompleted.add(quest.id);
                 }
             });
-            new TeamProgressStatusMessage(teamCompleted, team instanceof PartyTeam).sendTo(player);
+            new TeamProgressStatusMessage(teamCompleted, team instanceof PartyTeam, SoloQuestsConfig.TEAM_SYNC_ENABLED.get()).sendTo(player);
         });
     }
 }

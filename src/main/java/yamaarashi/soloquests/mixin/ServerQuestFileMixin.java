@@ -16,10 +16,14 @@ import dev.ftb.mods.ftbquests.util.FTBQuestsInventoryListener;
 import dev.ftb.mods.ftbteams.api.event.PlayerChangedTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLoggedInAfterTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.TeamCreatedEvent;
+import dev.ftb.mods.ftbteams.data.PartyTeam;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Collections;
 import java.util.Date;
@@ -69,11 +73,12 @@ public abstract class ServerQuestFileMixin {
         new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
     }
 
-    // Mixin 4：建队不再复制创建者进度到 party 档
-    @Overwrite(remap = false)
-    public void teamCreated(TeamCreatedEvent event) {
-        TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getTeam().getId());
-        data.setName(event.getTeam().getShortName());
+    // Mixin 4：建队不再创建 party 档（避免空档被迁移逻辑误判）、不再复制创建者进度；个人队保留原版行为
+    @Inject(method = "teamCreated", at = @At("HEAD"), cancellable = true, remap = false)
+    private void soloquests$teamCreated(TeamCreatedEvent event, CallbackInfo ci) {
+        if (event.getTeam() instanceof PartyTeam) {
+            ci.cancel(); // 重键世界 party 档无意义，不创建
+        }
     }
 
     // Mixin 5：队伍判定改为按玩家 UUID

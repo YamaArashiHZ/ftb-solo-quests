@@ -16,7 +16,7 @@ public class TeamSyncAllButton extends TabButton {
 
     @Override
     public boolean shouldDraw() {
-        return TeamSyncClientCache.isInParty();
+        return TeamSyncClientCache.isSyncEnabled() && TeamSyncClientCache.isInParty();
     }
 
     @Override

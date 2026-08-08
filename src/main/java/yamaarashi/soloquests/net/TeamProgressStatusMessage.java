@@ -12,6 +12,7 @@ import java.util.Set;
 public class TeamProgressStatusMessage extends BaseS2CMessage {
     private final Set<Long> teamCompleted;
     private final boolean inParty;
+    private final boolean syncEnabled;
 
     TeamProgressStatusMessage(FriendlyByteBuf buffer) {
         int size = buffer.readVarInt();
@@ -20,11 +21,13 @@ public class TeamProgressStatusMessage extends BaseS2CMessage {
             teamCompleted.add(buffer.readLong());
         }
         inParty = buffer.readBoolean();
+        syncEnabled = buffer.readBoolean();
     }
 
-    public TeamProgressStatusMessage(Set<Long> completed, boolean party) {
+    public TeamProgressStatusMessage(Set<Long> completed, boolean party, boolean syncEnabled) {
         teamCompleted = completed;
         inParty = party;
+        this.syncEnabled = syncEnabled;
     }
 
     @Override
@@ -39,10 +42,11 @@ public class TeamProgressStatusMessage extends BaseS2CMessage {
             buffer.writeLong(id);
         }
         buffer.writeBoolean(inParty);
+        buffer.writeBoolean(syncEnabled);
     }
 
     @Override
     public void handle(NetworkManager.PacketContext context) {
-        TeamSyncClientCache.update(teamCompleted, inParty);
+        TeamSyncClientCache.update(teamCompleted, inParty, syncEnabled);
     }
 }
