@@ -43,6 +43,8 @@ public class TeamSyncButton extends SimpleTextButton {
 
     @Override
     public void addMouseOverText(TooltipList list) {
-        list.add(Component.literal("同步队伍完成状态"));
+        list.add(Component.translatable(TeamSyncClientCache.isTeamCompleted(quest.id)
+                ? "ftb_solo_quests.gui.team_sync.tooltip.sync_available"
+                : "ftb_solo_quests.gui.team_sync.tooltip.no_sync_available"));
     }
 }
