@@ -11,6 +11,7 @@ out/
 
 # ===== Forge 运行产物 =====
 run/
+run-client/
 logs/
 crash-reports/
 eula.txt

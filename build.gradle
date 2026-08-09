@@ -35,7 +35,7 @@ minecraft {
             }
         }
         client {
-            workingDirectory project.file('run')
+            workingDirectory project.file('run-client')
             property 'forge.logging.console.level', 'debug'
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
