@@ -16,9 +16,6 @@
 - Minecraft 1.20.1 / Forge 47.3.0
 - 依赖：FTB Quests、FTB Teams、FTB Library、Architectury API
 
-## 安装
-
-将 ftb-solo-quests-1.1.0.jar 放入 mods 目录，与上述依赖一起使用。
 
 ## 配置
 

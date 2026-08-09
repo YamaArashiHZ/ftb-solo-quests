@@ -61,5 +61,6 @@ dependencies {
 jar {
     manifest {
         attributes 'MixinConfigs': 'ftb_solo_quests.mixins.json'
+        attributes 'Implementation-Version': project.version
     }
 }
