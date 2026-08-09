@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1] - 2026-08-09
+
+### Fixed
+
+- Fixed the mod version showing as 0.0NONE in the mod list when using the production jar (added `Implementation-Version` to the jar manifest so the `${file.jarVersion}` placeholder in `mods.toml` is resolved correctly)
+- Fixed the sync button tooltip still showing after the button icon is hidden once the task is completed (tooltip now hides under the same conditions as the button)
+
 ## [1.1.0] - 2026-08-08
 
 ### Added

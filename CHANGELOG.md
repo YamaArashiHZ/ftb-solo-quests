@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1] - 2026-08-09
+
+### 修复
+
+- 正式 jar 在 mod 列表中版本显示为 0.0NONE（jar manifest 补 Implementation-Version，mods.toml 的 ${file.jarVersion} 占位符正确替换）
+- 任务完成后同步按钮图标隐藏，但鼠标悬浮提示仍显示（tooltip 与按钮同条件隐藏）
+
 ## [1.1.0] - 2026-08-08
 
 ### 新增
