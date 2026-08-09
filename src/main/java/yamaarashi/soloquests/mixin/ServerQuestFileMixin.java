@@ -1,18 +1,9 @@
 package yamaarashi.soloquests.mixin;
 
-import yamaarashi.soloquests.sync.TeamSyncHandler;
-
-import dev.ftb.mods.ftbquests.events.QuestProgressEventData;
-import dev.ftb.mods.ftbquests.integration.PermissionsHelper;
-import dev.ftb.mods.ftbquests.net.SyncEditorPermissionMessage;
-import dev.ftb.mods.ftbquests.net.SyncQuestsMessage;
 import dev.ftb.mods.ftbquests.net.SyncTeamDataMessage;
-import dev.ftb.mods.ftbquests.quest.ProgressionMode;
-import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
 import dev.ftb.mods.ftbquests.quest.TeamData;
-import dev.ftb.mods.ftbquests.quest.task.Task;
-import dev.ftb.mods.ftbquests.util.FTBQuestsInventoryListener;
+import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.api.event.PlayerChangedTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.PlayerLoggedInAfterTeamEvent;
 import dev.ftb.mods.ftbteams.api.event.TeamCreatedEvent;
@@ -20,57 +11,45 @@ import dev.ftb.mods.ftbteams.data.PartyTeam;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.Collections;
-import java.util.Date;
+import yamaarashi.soloquests.sync.TeamSyncHandler;
 
 @Mixin(value = ServerQuestFile.class, remap = false)
 public abstract class ServerQuestFileMixin {
 
-    // Mixin 2：登录时按玩家取数据（原逻辑第一行改掉，其余照抄）
-    @Overwrite(remap = false)
-    public void playerLoggedIn(PlayerLoggedInAfterTeamEvent event) {
-        ServerPlayer player = event.getPlayer();
-        ServerQuestFile self = (ServerQuestFile) (Object) this;
-        TeamData data = self.getOrCreateTeamData(player);
-        data.getCanEdit(player);
-        TeamSyncHandler.pushTeamStatus(player);
+    // Mixin 2：登录时按玩家 UUID 取档 + 推同步状态。
+    // 上游 body 原样保留（零拷贝）：HEAD 只推状态，@Redirect 仅把 getOrCreateTeamData(Team) 拦截为按玩家取档
+    @Unique
+    private ServerPlayer soloquests$loggedInPlayer;
 
-        new SyncQuestsMessage(self).sendTo(player);
-        new SyncEditorPermissionMessage(PermissionsHelper.hasEditorPermission(player, false)).sendTo(player);
-        player.inventoryMenu.addSlotListener(new FTBQuestsInventoryListener(player));
-
-        if (!data.isLocked()) {
-            self.withPlayerContext(player, () -> self.forAllQuests(quest -> {
-                if (!data.isCompleted(quest) && quest.getProgressionMode() == ProgressionMode.FLEXIBLE && data.areDependenciesComplete(quest)) {
-                    for (Task task : quest.getTasks()) {
-                        if (!data.isCompleted(task) && data.getProgress(task) >= task.getMaxProgress()) {
-                            data.markTaskCompleted(task);
-                        }
-                    }
-                }
-                if (!data.isCompleted(quest) && quest.isCompletedRaw(data)) {
-                    quest.onCompleted(new QuestProgressEventData<>(new Date(), data, quest, data.getOnlineMembers(), Collections.singletonList(player)));
-                }
-                data.checkAutoCompletion(quest);
-                if (data.canStartTasks(quest)) {
-                    quest.getTasks().stream().filter(Task::checkOnLogin).forEach(task -> task.submitTask(data, player));
-                }
-            }));
-        }
+    @Inject(method = "playerLoggedIn", at = @At("HEAD"), remap = false)
+    private void soloquests$pushTeamStatus(PlayerLoggedInAfterTeamEvent event, CallbackInfo ci) {
+        soloquests$loggedInPlayer = event.getPlayer();
+        TeamSyncHandler.pushTeamStatus(event.getPlayer());
     }
 
-    // Mixin 3：换队不再合并任何数据，只重新同步本人
+    // 上游第一行 getOrCreateTeamData(event.getTeam()) 会为 party 创建队伍 UUID 空档，改为玩家 UUID
+    // target owner 必须是字节码常量池里的 ServerQuestFile（编译期 this 类型），mixin 不做继承解析
+    @Redirect(method = "playerLoggedIn", at = @At(value = "INVOKE",
+            target = "Ldev/ftb/mods/ftbquests/quest/ServerQuestFile;getOrCreateTeamData(Ldev/ftb/mods/ftbteams/api/Team;)Ldev/ftb/mods/ftbquests/quest/TeamData;"),
+            remap = false)
+    private TeamData soloquests$teamDataForPlayer(ServerQuestFile self, Team team) {
+        return self.getOrCreateTeamData(soloquests$loggedInPlayer.getUUID());
+    }
+
+    // Mixin 3：换队不再合并任何数据；向新旧队伍所有在线成员推送状态
+    // （新成员入队前完成的进度不触发任务完成事件，需广播刷新旧成员视图；离队同理）
     @Inject(method = "playerChangedTeam", at = @At("HEAD"), cancellable = true, remap = false)
     private void soloquests$playerChangedTeam(PlayerChangedTeamEvent event, CallbackInfo ci) {
         TeamData data = ((ServerQuestFile) (Object) this).getOrCreateTeamData(event.getPlayer());
         data.getCanEdit(event.getPlayer());
-        TeamSyncHandler.pushTeamStatus(event.getPlayer());
+        event.getPreviousTeam().ifPresent(TeamSyncHandler::pushTeamStatusToMembers);
+        TeamSyncHandler.pushTeamStatusToMembers(event.getTeam());
         new SyncTeamDataMessage(data, true).sendTo(event.getPlayer());
         ci.cancel();
     }

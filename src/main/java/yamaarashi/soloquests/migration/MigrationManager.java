@@ -22,6 +22,33 @@ public class MigrationManager {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    // 状态查询结果（命令用）：dirExists=false 表示数据目录不存在；error 非空表示列举失败
+    public record MigrationStatus(boolean dirExists, String error, List<String> pending, List<String> migrated) {
+    }
+
+    // 状态查询：扫描 ftbquests 数据目录，返回待迁移 party 档与已迁移档的文件名列表
+    public static MigrationStatus getMigrationStatus(MinecraftServer server) {
+        Path questDataDir = server.getWorldPath(ServerQuestFile.FTBQUESTS_DATA);
+        if (!Files.exists(questDataDir)) {
+            return new MigrationStatus(false, null, List.of(), List.of());
+        }
+        List<String> pending = new ArrayList<>();
+        List<String> migrated = new ArrayList<>();
+        try (Stream<Path> stream = Files.list(questDataDir)) {
+            stream.forEach(p -> {
+                String name = p.getFileName().toString();
+                if (name.endsWith(".migrated")) {
+                    migrated.add(name);
+                } else if (name.contains("-") && name.endsWith(".snbt")) {
+                    pending.add(name);
+                }
+            });
+        } catch (IOException e) {
+            return new MigrationStatus(true, e.getMessage(), List.of(), List.of());
+        }
+        return new MigrationStatus(true, null, pending, migrated);
+    }
+
     // 迁移入口：服务器启动完成后调用（ServerStartingEvent）
     public static void runMigration(MinecraftServer server) {
         Path questDataDir = server.getWorldPath(ServerQuestFile.FTBQUESTS_DATA);

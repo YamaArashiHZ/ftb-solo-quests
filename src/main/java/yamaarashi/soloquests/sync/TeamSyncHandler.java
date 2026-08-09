@@ -5,17 +5,19 @@ import dev.ftb.mods.ftbquests.events.ObjectCompletedEvent;
 import dev.ftb.mods.ftbquests.net.SyncTeamDataMessage;
 import dev.ftb.mods.ftbquests.quest.Quest;
 import dev.ftb.mods.ftbquests.quest.ServerQuestFile;
-import dev.ftb.mods.ftbquests.quest.task.Task;
 import dev.ftb.mods.ftbquests.quest.TeamData;
+import dev.ftb.mods.ftbquests.quest.task.Task;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
+import dev.ftb.mods.ftbteams.api.Team;
 import dev.ftb.mods.ftbteams.data.PartyTeam;
 import net.minecraft.server.level.ServerPlayer;
-import yamaarashi.soloquests.config.SoloQuestsConfig;
+import yamaarashi.soloquests.config.SyncConfigHolder;
 import yamaarashi.soloquests.net.TeamProgressStatusMessage;
 import yamaarashi.soloquests.net.TeamQuestStatusMessage;
 
 import java.util.Date;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,14 +44,15 @@ public class TeamSyncHandler {
 
     // C2S 处理：点击同步按钮 → 队伍有人完成则本人走完整完成链
     public static void handleSyncRequest(ServerPlayer player, long questId) {
-        if (!SoloQuestsConfig.TEAM_SYNC_ENABLED.get()) return;
+        if (!SyncConfigHolder.get().isTeamSyncEnabled()) return;
 
         ServerQuestFile file = ServerQuestFile.INSTANCE;
         if (file == null) return;
 
         FTBTeamsAPI.api().getManager().getTeamForPlayerID(player.getUUID()).ifPresent(team -> {
             boolean anyCompleted = team.getMembers().stream()
-                    .map(file::getOrCreateTeamData)
+                    .map(file::getNullableTeamData)
+                    .filter(Objects::nonNull)
                     .anyMatch(data -> data.getCompletedTime(questId).isPresent());
 
             if (anyCompleted) {
@@ -67,7 +70,7 @@ public class TeamSyncHandler {
 
     // C2S 处理：同步所有任务 → 迭代扫描直至一轮无进展，天然按依赖拓扑推进（ABC 链一次全同步）
     public static void handleSyncAllRequest(ServerPlayer player) {
-        if (!SoloQuestsConfig.TEAM_SYNC_ENABLED.get()) return;
+        if (!SyncConfigHolder.get().isTeamSyncEnabled()) return;
 
         ServerQuestFile file = ServerQuestFile.INSTANCE;
         if (file == null) return;
@@ -75,15 +78,7 @@ public class TeamSyncHandler {
         FTBTeamsAPI.api().getManager().getTeamForPlayerID(player.getUUID()).ifPresent(team -> {
             TeamData data = file.getOrCreateTeamData(player);
 
-            Set<Long> teamCompleted = new HashSet<>();
-            file.forAllQuests(quest -> {
-                boolean any = team.getMembers().stream()
-                        .map(file::getOrCreateTeamData)
-                        .anyMatch(memberData -> memberData.getCompletedTime(quest.id).isPresent());
-                if (any) {
-                    teamCompleted.add(quest.id);
-                }
-            });
+            Set<Long> teamCompleted = computeTeamCompleted(file, team);
 
             Set<Long> synced = new HashSet<>();
             boolean progressed;
@@ -119,22 +114,43 @@ public class TeamSyncHandler {
         });
     }
 
+    // 队伍已完成任务集合：只查已存在的档，避免为从未上线的成员创建空档
+    private static Set<Long> computeTeamCompleted(ServerQuestFile file, Team team) {
+        Set<Long> teamCompleted = new HashSet<>();
+        file.forAllQuests(quest -> {
+            boolean any = team.getMembers().stream()
+                    .map(file::getNullableTeamData)
+                    .filter(Objects::nonNull)
+                    .anyMatch(memberData -> memberData.getCompletedTime(quest.id).isPresent());
+            if (any) {
+                teamCompleted.add(quest.id);
+            }
+        });
+        return teamCompleted;
+    }
+
     // 状态推送：登录/换队/完成任务时调用
     public static void pushTeamStatus(ServerPlayer player) {
         ServerQuestFile file = ServerQuestFile.INSTANCE;
         if (file == null) return;
 
         FTBTeamsAPI.api().getManager().getTeamForPlayerID(player.getUUID()).ifPresent(team -> {
-            Set<Long> teamCompleted = new HashSet<>();
-            file.forAllQuests(quest -> {
-                boolean any = team.getMembers().stream()
-                        .map(file::getOrCreateTeamData)
-                        .anyMatch(data -> data.getCompletedTime(quest.id).isPresent());
-                if (any) {
-                    teamCompleted.add(quest.id);
-                }
-            });
-            new TeamProgressStatusMessage(teamCompleted, team instanceof PartyTeam, SoloQuestsConfig.TEAM_SYNC_ENABLED.get()).sendTo(player);
+            Set<Long> teamCompleted = computeTeamCompleted(file, team);
+            new TeamProgressStatusMessage(teamCompleted, team instanceof PartyTeam, SyncConfigHolder.get().isTeamSyncEnabled()).sendTo(player);
         });
+    }
+
+    // 换队后：向队伍所有在线成员推送全量状态
+    // 新成员在入队前完成的进度不会触发任务完成事件，必须由换队广播刷新旧成员视图（反之离队亦然）
+    public static void pushTeamStatusToMembers(Team team) {
+        ServerQuestFile file = ServerQuestFile.INSTANCE;
+        if (file == null) return;
+
+        for (UUID memberId : team.getMembers()) {
+            ServerPlayer member = file.server.getPlayerList().getPlayer(memberId);
+            if (member != null) {
+                pushTeamStatus(member);
+            }
+        }
     }
 }

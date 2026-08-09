@@ -8,6 +8,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
 import yamaarashi.soloquests.config.SoloQuestsConfig;
+import yamaarashi.soloquests.config.SyncConfigHolder;
 import yamaarashi.soloquests.migration.MigrationManager;
 import yamaarashi.soloquests.sync.TeamSyncHandler;
 
@@ -18,6 +19,7 @@ public class SoloQuests {
     public SoloQuests() {
         LOGGER.info("[ftb-solo-quests] mod loaded!");
         SoloQuestsConfig.register();
+        SyncConfigHolder.set(SoloQuestsConfig.INSTANCE);
         MinecraftForge.EVENT_BUS.register(SoloQuests.class);
         TeamSyncHandler.registerEvents();
     }
