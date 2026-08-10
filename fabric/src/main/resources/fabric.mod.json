@@ -23,8 +23,8 @@
     "fabric": "${fabricapiversionrange}",
     "minecraft": "~${mcversion}",
     "architectury": ">=${archversion}",
-    "ftbquests": ">=${ftbquestsversion}",
-    "ftblibrary": ">=${ftblibraryversion}",
-    "ftbteams": ">=${ftbteamsversion}"
+    "ftbquests": "${ftbquestsversionrange}",
+    "ftblibrary": "${ftblibraryversionrange}",
+    "ftbteams": "${ftbteamsversionrange}"
   }
 }

@@ -71,7 +71,10 @@ processResources {
                 "mcversion": project.minecraft_version,
                 "ftbquestsversion": project.ftb_quests_version,
                 "ftblibraryversion": project.ftb_library_version,
-                "ftbteamsversion": project.ftb_teams_version
+                "ftbteamsversion": project.ftb_teams_version,
+                "ftbquestsversionrange": project.ftb_quests_version_range,
+                "ftblibraryversionrange": project.ftb_library_version_range,
+                "ftbteamsversionrange": project.ftb_teams_version_range
     }
 }
 

@@ -36,20 +36,20 @@ side = "BOTH"
 [[dependencies.ftb_solo_quests]]
 modId = "ftbquests"
 type = "required"
-versionRange = "[${ftbquestsversion},)"
+versionRange = "${ftbquestsversionrange}"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.ftb_solo_quests]]
 modId = "ftblibrary"
 type = "required"
-versionRange = "[${ftblibraryversion},)"
+versionRange = "${ftblibraryversionrange}"
 ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.ftb_solo_quests]]
 modId = "ftbteams"
 type = "required"
-versionRange = "[${ftbteamsversion},)"
+versionRange = "${ftbteamsversionrange}"
 ordering = "AFTER"
 side = "BOTH"
