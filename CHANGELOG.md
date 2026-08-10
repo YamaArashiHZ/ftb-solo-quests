@@ -13,6 +13,7 @@
 
 ### 已知问题
 
+- mod 功能仅在专用服务器上生效；局域网联机（内置服务器 / LAN）下完全无效（待修复）
 - FTB Quests 2101.1.30 官方 bug：客户端连接服务器瞬间偶发一次性 NPE（ClientQuestFile.INSTANCE 未初始化，官方 syncTeamData 无空值保护；Fabric 时序更易触发，无功能影响）
 
 ## [1.1.1] - 2026-08-09

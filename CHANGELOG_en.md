@@ -13,6 +13,7 @@
 
 ### Known issues
 
+- The mod's features only work on dedicated servers; they are completely non-functional on LAN worlds (integrated server) (fix pending)
 - FTB Quests 2101.1.30 upstream bug: a one-off NPE can be thrown client-side right when connecting to a server (`ClientQuestFile.INSTANCE` not yet initialized; upstream `syncTeamData` lacks a null check; more likely on Fabric, no functional impact)
 
 ## [1.1.1] - 2026-08-09
