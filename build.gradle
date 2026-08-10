@@ -59,6 +59,7 @@ dependencies {
 }
 
 jar {
+    archiveBaseName = 'ftb-solo-quests-1.20.1-forge'
     manifest {
         attributes 'MixinConfigs': 'ftb_solo_quests.mixins.json'
         attributes 'Implementation-Version': project.version
