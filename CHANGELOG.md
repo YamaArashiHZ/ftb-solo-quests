@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.2] - 2026-08-10
+
+### 新增
+
+- 新增 Neoforge / Fabric 1.21.1 支持
+- mixin 公共化：移除全部显式 remap=false
+
+### 修复
+
+- 适配 1.21.1 上游 API 变更
+
+### 已知问题
+
+- FTB Quests 2101.1.30 官方 bug：客户端连接服务器瞬间偶发一次性 NPE（ClientQuestFile.INSTANCE 未初始化，官方 syncTeamData 无空值保护；Fabric 时序更易触发，无功能影响）
+
 ## [1.1.1] - 2026-08-09
 
 ### 修复

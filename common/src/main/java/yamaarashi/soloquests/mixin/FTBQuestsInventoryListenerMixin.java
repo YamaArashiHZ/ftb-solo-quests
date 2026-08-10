@@ -15,11 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(value = FTBQuestsInventoryListener.class, remap = false)
+@Mixin(value = FTBQuestsInventoryListener.class)
 public abstract class FTBQuestsInventoryListenerMixin {
 
     // 与上游 detect 逐行一致，仅数据查询改为按玩家 UUID 取档（原逻辑按队伍查 nullable）
-    @Inject(method = "detect", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "detect", at = @At("HEAD"), cancellable = true)
     private static void soloquests$detect(ServerPlayer player, ItemStack craftedItem, long sourceTask, CallbackInfo ci) {
         ci.cancel();
         ServerQuestFile file = ServerQuestFile.INSTANCE;

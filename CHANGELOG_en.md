@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.2] - 2026-08-10
+
+### Added
+
+- Added NeoForge / Fabric 1.21.1 support
+- Made mixins loader-agnostic: removed all explicit `remap = false`
+
+### Fixed
+
+- Adapted to 1.21.1 upstream API changes
+
+### Known issues
+
+- FTB Quests 2101.1.30 upstream bug: a one-off NPE can be thrown client-side right when connecting to a server (`ClientQuestFile.INSTANCE` not yet initialized; upstream `syncTeamData` lacks a null check; more likely on Fabric, no functional impact)
+
 ## [1.1.1] - 2026-08-09
 
 ### Fixed

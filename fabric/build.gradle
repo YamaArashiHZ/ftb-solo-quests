@@ -25,6 +25,9 @@ dependencies {
     modApi("dev.ftb.mods:ftb-library-fabric:${rootProject.ftb_library_version}") { transitive false }
     modApi("dev.ftb.mods:ftb-teams-fabric:${rootProject.ftb_teams_version}") { transitive false }
 
+    // ftb-quests-fabric 将 teamreborn:energy 打进自己的 jar（jar-in-jar），dev 环境 classpath 下不展开，需显式声明
+    modRuntimeOnly("teamreborn:energy:${rootProject.teamreborn_energy_version}")
+
     common(project(path: ":common", configuration: "namedElements")) { transitive false }
     shadowCommon(project(path: ":common", configuration: "transformProductionFabric")) { transitive false }
 }

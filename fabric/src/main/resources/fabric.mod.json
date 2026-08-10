@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ftb_solo_quests",
+  "version": "${version}",
+  "name": "FTB Solo Quests",
+  "description": "Team quest progress sync for solo-style FTB Quests play",
+  "authors": [
+    "yamaarashi"
+  ],
+  "license": "MIT",
+  "entrypoints": {
+    "main": [
+      "yamaarashi.soloquests.fabric.SoloQuestsFabric"
+    ],
+    "client": [
+      "yamaarashi.soloquests.fabric.SoloQuestsFabricClient"
+    ]
+  },
+  "mixins": [
+    "ftb_solo_quests.mixins.json"
+  ],
+  "depends": {
+    "fabric": "${fabricapiversionrange}",
+    "minecraft": "~${mcversion}",
+    "architectury": ">=${archversion}",
+    "ftbquests": ">=${ftbquestsversion}",
+    "ftblibrary": ">=${ftblibraryversion}",
+    "ftbteams": ">=${ftbteamsversion}"
+  }
+}
