@@ -1,0 +1,112 @@
+plugins {
+    id "com.gradleup.shadow" version "9.5.0"
+}
+
+architectury {
+    platformSetupLoomIde()
+    neoForge()
+}
+
+// 工作目录分离：server 用 run/，client 用 run-client/（Loom 默认共用 run/，日志与世界会互相覆盖）
+loom {
+    runs {
+        server {
+            runDir "run"
+        }
+        client {
+            runDir "run-client"
+        }
+    }
+}
+
+// 转发终端输入给 runServer（Gradle JavaExec 默认不转发 stdin，服务器会没有交互 console）
+// 注意：daemon 模式下无效，需 --no-daemon 前台运行
+tasks.named('runServer', JavaExec) {
+    standardInput = System.in
+}
+
+configurations {
+    common
+    shadowCommon // Don't use shadow from the shadow plugin because we don't want IDEA to index this.
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentNeoForge.extendsFrom common
+}
+
+repositories {
+    maven {
+        url "https://maven.fabricmc.net/"
+    }
+    maven {
+        url "https://maven.neoforged.net/releases/"
+    }
+}
+
+// architectury-plugin 用 fabric-loader:+ 动态版本（需查所有仓库 metadata，本机对 neoforged.net 连接不稳）
+// force 固定版本：按仓库顺序在 fabricmc.net 命中即停，不再触碰 neoforged.net
+configurations.architecturyTransformerClasspath {
+    resolutionStrategy.force 'net.fabricmc:fabric-loader:0.15.11'
+}
+
+dependencies {
+    neoForge "net.neoforged:neoforge:${rootProject.neoforge_version}"
+    modApi "dev.architectury:architectury-neoforge:${rootProject.architectury_api_version}"
+
+    modApi("dev.ftb.mods:ftb-quests-neoforge:${rootProject.ftb_quests_version}") { transitive false }
+    modApi("dev.ftb.mods:ftb-library-neoforge:${rootProject.ftb_library_version}") { transitive false }
+    modApi("dev.ftb.mods:ftb-teams-neoforge:${rootProject.ftb_teams_version}") { transitive false }
+
+    common(project(path: ":common", configuration: "namedElements")) { transitive false }
+    shadowCommon(project(path: ":common", configuration: "transformProductionNeoForge")) { transitive false }
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand "version": project.version,
+                "archversion": project.architectury_api_version,
+                "neoforgeversionrange": project.neoforge_version_range,
+                "neoforgeloaderversion": project.neoforge_loader_version,
+                "mcversion": project.minecraft_version,
+                "ftbquestsversion": project.ftb_quests_version,
+                "ftblibraryversion": project.ftb_library_version,
+                "ftbteamsversion": project.ftb_teams_version
+    }
+}
+
+shadowJar {
+    exclude "fabric.mod.json"
+
+    configurations = [project.configurations.shadowCommon]
+    setArchiveClassifier("dev-shadow")
+}
+
+remapJar {
+    inputFile.set shadowJar.archiveFile
+    dependsOn shadowJar
+    archiveBaseName.set "${rootProject.archives_base_name}-${project.name}"
+    archiveClassifier.set null
+}
+
+jar {
+    manifest {
+        attributes([
+                "Specification-Title"     : project.mod_id,
+                "Specification-Vendor"    : project.mod_author ?: "yamaarashi",
+                "Specification-Version"   : "1",
+                "Implementation-Title"    : project.name,
+                "Implementation-Version"  : version,
+                "Implementation-Vendor"   : project.mod_author ?: "yamaarashi",
+                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+
+    setArchiveClassifier("dev")
+}
+
+components.java {
+    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
+        skip()
+    }
+}

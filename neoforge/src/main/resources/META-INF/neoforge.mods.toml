@@ -1,0 +1,55 @@
+modLoader = "javafml"
+loaderVersion = "[${neoforgeloaderversion},)"
+license = "MIT"
+
+[[mixins]]
+config = "ftb_solo_quests.mixins.json"
+
+[[mods]]
+modId = "ftb_solo_quests"
+version = "${version}"
+displayName = "FTB Solo Quests"
+authors = "yamaarashi"
+description = "Team quest progress sync for solo-style FTB Quests play"
+
+[[dependencies.ftb_solo_quests]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforgeversionrange}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ftb_solo_quests]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${mcversion},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ftb_solo_quests]]
+modId = "architectury"
+type = "required"
+versionRange = "[${archversion},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ftb_solo_quests]]
+modId = "ftbquests"
+type = "required"
+versionRange = "[${ftbquestsversion},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ftb_solo_quests]]
+modId = "ftblibrary"
+type = "required"
+versionRange = "[${ftblibraryversion},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.ftb_solo_quests]]
+modId = "ftbteams"
+type = "required"
+versionRange = "[${ftbteamsversion},)"
+ordering = "AFTER"
+side = "BOTH"

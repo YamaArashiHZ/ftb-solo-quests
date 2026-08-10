@@ -9,12 +9,18 @@ out/
 *.iml
 .vscode/
 
-# ===== Forge 运行产物 =====
+# ===== Forge / Architectury 运行产物 =====
 run/
 run-client/
 logs/
 crash-reports/
 eula.txt
+neoforge/run/
+neoforge/run-client/
+fabric/run/
+fabric/run-client/
+common/run/
+common/run-client/
 
 # ===== 系统文件 =====
 Thumbs.db

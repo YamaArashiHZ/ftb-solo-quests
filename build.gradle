@@ -1,66 +1,64 @@
 plugins {
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id "architectury-plugin" version "3.5-SNAPSHOT"
+    id "dev.architectury.loom" version "1.17-SNAPSHOT" apply false
 }
 
-group = 'yamaarashi.soloquests'
-version = mod_version
-
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
+architectury {
+    minecraft = rootProject.minecraft_version
 }
 
-repositories {
-    maven {
-        url "https://cursemaven.com"
-        content {
-            includeGroup "curse.maven"
-        }
+subprojects {
+    apply plugin: "dev.architectury.loom"
+
+    loom {
+        silentMojangMappingsLicense()
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+        mappings loom.officialMojangMappings()
     }
 }
 
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
+allprojects {
+    apply plugin: "java"
+    apply plugin: "architectury-plugin"
+    apply plugin: "maven-publish"
 
-    runs {
-        server {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'debug'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            args '--mixin.config', 'ftb_solo_quests.mixins.json'
-            mods {
-                ftb_solo_quests {
-                    source sourceSets.main
-                }
-            }
-        }
-        client {
-            workingDirectory project.file('run-client')
-            property 'forge.logging.console.level', 'debug'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            args '--mixin.config', 'ftb_solo_quests.mixins.json'
-            mods {
-                ftb_solo_quests {
-                    source sourceSets.main
-                }
-            }
-        }
+    version = mod_version
+    group = maven_group
+
+    base {
+        archivesName = archives_base_name
     }
-}
 
-dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    compileJava {
+        options.encoding = "UTF-8"
+    }
 
-    implementation fg.deobf('curse.maven:ftb-quests-289412:8078538')
-    implementation fg.deobf('curse.maven:ftb-teams-404468:7499810')
-    implementation fg.deobf('curse.maven:ftb-library-404465:8226927')
-    implementation fg.deobf('curse.maven:architectury-api-419699:5137938')
-}
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(21)
+    }
 
-jar {
-    manifest {
-        attributes 'MixinConfigs': 'ftb_solo_quests.mixins.json'
-        attributes 'Implementation-Version': project.version
+    repositories {
+        mavenLocal()
+        maven {
+            url "https://maven.architectury.dev/"
+            content {
+                includeGroup "dev.architectury"
+            }
+        }
+        maven {
+            url "https://maven.ftb.dev/releases"
+            content {
+                includeGroup "dev.ftb.mods"
+            }
+        }
+        maven {
+            url "https://maven.ftb.dev/snapshots"
+            content {
+                includeGroup "dev.ftb.mods"
+            }
+        }
     }
 }

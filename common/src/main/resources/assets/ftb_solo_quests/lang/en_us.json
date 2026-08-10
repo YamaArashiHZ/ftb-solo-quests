@@ -1,0 +1,10 @@
+{
+  "ftb_solo_quests.gui.team_sync.tooltip.sync_available": "Sync this quest progress",
+  "ftb_solo_quests.gui.team_sync.tooltip.no_sync_available": "No teammate has completed this quest",
+  "ftb_solo_quests.gui.team_sync_all.tooltip": "Sync all quests with team",
+  "ftb_solo_quests.command.migrate.done": "Migration done, see log (in-memory data is not reloaded; restart to apply)",
+  "ftb_solo_quests.command.status.no_data": "No ftbquests data directory",
+  "ftb_solo_quests.command.status.pending_count": "Pending party saves: %s",
+  "ftb_solo_quests.command.status.migrated_count": "Migrated: %s",
+  "ftb_solo_quests.command.status.list_failed": "Failed to list directory: %s"
+}

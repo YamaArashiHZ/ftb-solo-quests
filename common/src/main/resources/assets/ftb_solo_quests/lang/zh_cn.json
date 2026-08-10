@@ -1,0 +1,10 @@
+{
+  "ftb_solo_quests.gui.team_sync.tooltip.sync_available": "同步该任务",
+  "ftb_solo_quests.gui.team_sync.tooltip.no_sync_available": "队伍未完成该任务",
+  "ftb_solo_quests.gui.team_sync_all.tooltip": "同步所有任务",
+  "ftb_solo_quests.command.migrate.done": "迁移完成，详见日志（内存数据不会重载；重启生效）",
+  "ftb_solo_quests.command.status.no_data": "不存在 ftbquests 数据目录",
+  "ftb_solo_quests.command.status.pending_count": "待迁移 party 存档：%s",
+  "ftb_solo_quests.command.status.migrated_count": "已迁移：%s",
+  "ftb_solo_quests.command.status.list_failed": "目录列举失败：%s"
+}
