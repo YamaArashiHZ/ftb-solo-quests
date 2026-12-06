@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.3] - 2026-12-06
+
+### 修复
+
+- 修正 Minecraft 1.21.1 Fabric 版的 FTB Quests、FTB Library 和 FTB Teams 依赖声明。保留原最低版本要求，不设上限。此补丁仅发布 Fabric 构建。
+
 ## [1.1.2] - 2026-08-10
 
 ### 新增

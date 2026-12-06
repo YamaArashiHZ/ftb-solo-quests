@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.3] - 2026-12-06
+
+### Fixed
+
+- Corrected the FTB Quests, FTB Library, and FTB Teams dependency declarations for Minecraft 1.21.1 Fabric. The original minimum versions are retained, with no upper limits. This patch ships only a Fabric build.
+
 ## [1.1.2] - 2026-08-10
 
 ### Added
